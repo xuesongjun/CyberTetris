@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>TETRIS // 俄罗斯方块 CYBER EDITION</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+@font-face { font-family: 'TechMono'; src: local('Consolas'), local('Monaco'), local('Courier New'); }
+
+body {
+  background: #050510;
+  display: flex; justify-content: center; align-items: center;
+  min-height: 100vh; font-family: 'TechMono', monospace;
+  color: #00f0ff; overflow: hidden; user-select: none;
+}
+
+#bg-canvas {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  z-index: -1; pointer-events: none;
+}
+
+#game-wrapper {
+  display: flex; gap: 24px; align-items: flex-start; position: relative;
+}
+
+#game-wrapper::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: rgba(0, 240, 255, 0.15); animation: scanline 4s linear infinite;
+  pointer-events: none; z-index: 100;
+}
+@keyframes scanline { 0% { top: 0; } 100% { top: 100%; } }
+
+.panel {
+  background: rgba(10, 15, 30, 0.85); border: 1px solid rgba(0, 240, 255, 0.2);
+  border-radius: 4px; padding: 16px; position: relative;
+}
+.panel::before {
+  content: ''; position: absolute; top: -1px; left: -1px; right: -1px; bottom: -1px;
+  border-radius: 4px; z-index: -1;
+  background: linear-gradient(135deg, rgba(0,240,255,0.1), transparent, rgba(120,0,255,0.1));
+}
+
+.panel-title {
+  font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+  color: rgba(0, 240, 255, 0.5); margin-bottom: 12px;
+  border-bottom: 1px solid rgba(0, 240, 255, 0.1); padding-bottom: 6px;
+}
+
+#game-canvas {
+  display: block; border: 1px solid rgba(0, 240, 255, 0.3); border-radius: 2px;
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.1), inset 0 0 30px rgba(0, 0, 0, 0.5);
+}
+
+.side-panel { width: 160px; display: flex; flex-direction: column; gap: 16px; }
+.stat-value { font-size: 28px; font-weight: bold; color: #fff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5); }
+.stat-label { font-size: 9px; letter-spacing: 2px; color: rgba(0, 240, 255, 0.4); margin-top: 2px; }
+#next-canvas { display: block; margin: 0 auto; }
+#hold-canvas { display: block; margin: 0 auto; }
+.controls { font-size: 10px; line-height: 2; color: rgba(0, 240, 255, 0.4); }
+.controls span { color: rgba(0, 240, 255, 0.7); }
+
+.overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  background: rgba(5, 5, 15, 0.9); z-index: 50; border-radius: 4px;
+}
+
+#start-overlay h1 {
+  font-size: 36px; letter-spacing: 12px; color: #00f0ff;
+  text-shadow: 0 0 30px rgba(0, 240, 255, 0.6); margin-bottom: 8px;
+}
+#start-overlay .sub {
+  font-size: 11px; color: rgba(0, 240, 255, 0.4); letter-spacing: 4px; margin-bottom: 40px;
+}
+
+.cyber-btn {
+  background: transparent; border: 1px solid rgba(0, 240, 255, 0.4); color: #00f0ff;
+  padding: 12px 40px; font-family: inherit; font-size: 13px; letter-spacing: 4px;
+  cursor: pointer; transition: all 0.3s; text-transform: uppercase;
+}
+.cyber-btn:hover {
+  background: rgba(0, 240, 255, 0.1); border-color: #00f0ff;
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+}
+
+#game-over-overlay { display: none; background: rgba(5, 5, 15, 0.92); }
+#game-over-overlay h2 { font-size: 28px; letter-spacing: 8px; color: #ff2060; text-shadow: 0 0 20px rgba(255, 32, 96, 0.5); margin-bottom: 12px; }
+#game-over-overlay .final-score { font-size: 14px; color: rgba(0, 240, 255, 0.6); letter-spacing: 3px; margin-bottom: 30px; }
+#pause-overlay { display: none; background: rgba(5, 5, 15, 0.8); }
+#pause-overlay h2 { font-size: 24px; letter-spacing: 8px; color: #00f0ff; text-shadow: 0 0 20px rgba(0, 240, 255, 0.5); animation: pauseBlink 1.5s ease-in-out infinite; }
+@keyframes pauseBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+#level-progress {
+  width: 100%; height: 6px; margin-top: 8px;
+  background: rgba(0,240,255,0.1); border-radius: 3px; overflow: hidden;
+}
+#level-progress-fill {
+  height: 100%; width: 0%; border-radius: 3px;
+  background: linear-gradient(90deg, #00f0ff, #fff);
+  box-shadow: 0 0 8px #00f0ff;
+  transition: width 0.3s ease;
+}
+
+#debug-panel {
+  position: absolute; top: 8px; right: 8px; z-index: 70;
+  background: rgba(10, 15, 30, 0.92); border: 1px solid rgba(0, 240, 255, 0.3);
+  border-radius: 4px; padding: 12px 16px;
+  display: flex; flex-direction: column; gap: 8px; font-size: 12px;
+}
+#debug-panel label { color: rgba(0, 240, 255, 0.7); }
+#debug-panel input {
+  width: 50px; background: rgba(0, 240, 255, 0.08); border: 1px solid rgba(0, 240, 255, 0.3);
+  color: #00f0ff; font-family: inherit; font-size: 12px; padding: 4px 6px; border-radius: 2px;
+}
+#debug-panel .cyber-btn { padding: 6px 16px; font-size: 11px; letter-spacing: 2px; }
+#pause-overlay .hint { font-size: 11px; color: rgba(0, 240, 255, 0.35); letter-spacing: 3px; margin-top: 16px; }
+
+.level-indicator { display: flex; gap: 3px; margin-top: 6px; }
+.level-dot { width: 8px; height: 8px; border: 1px solid rgba(0, 240, 255, 0.3); border-radius: 1px; }
+.level-dot.active { background: #00f0ff; box-shadow: 0 0 6px rgba(0, 240, 255, 0.5); }
+
+.combo-panel { min-height: 24px; }
+#combo-text { font-size: 14px; font-weight: bold; color: #f0e000; text-shadow: 0 0 8px rgba(240, 224, 0, 0.4); opacity: 0; transition: opacity 0.3s; }
+
+#level-up-banner {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  font-size: 20px; letter-spacing: 6px; color: #f0e000; opacity: 0;
+  text-shadow: 0 0 30px rgba(240, 224, 0, 0.8); pointer-events: none; z-index: 60;
+  transition: opacity 0.3s;
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div id="game-wrapper">
+  <div class="side-panel">
+    <div class="panel"><div class="panel-title">// hold</div><canvas id="hold-canvas" width="120" height="120"></canvas></div>
+    <div class="panel"><div class="panel-title">// score</div><div class="stat-value" id="score">0</div><div class="stat-label">得分</div></div>
+    <div class="panel"><div class="panel-title">// level</div><div class="stat-value" id="level">1</div><div class="stat-label">等级</div><div class="level-indicator" id="level-dots"></div><div id="level-progress"><div id="level-progress-fill"></div></div></div>
+    <div class="panel"><div class="panel-title">// lines</div><div class="stat-value" id="lines">0</div><div class="stat-label">消除行数</div></div>
+    <div class="panel combo-panel"><div id="combo-text"></div></div>
+  </div>
+
+  <div class="panel" style="position: relative;">
+    <canvas id="game-canvas" width="300" height="600"></canvas>
+    <div id="level-up-banner">LEVEL UP</div>
+    <div id="start-overlay" class="overlay"><h1>TETRIS</h1><div class="sub">俄罗斯方块 // CYBER EDITION</div><button id="start-btn" class="cyber-btn">启动系统</button></div>
+    <div id="game-over-overlay" class="overlay"><h2>SYSTEM DOWN</h2><div class="final-score" id="final-score">SCORE: 0</div><button id="restart-btn" class="cyber-btn">重新启动</button></div>
+    <div id="pause-overlay" class="overlay"><h2>// PAUSED</h2><div class="hint">按 P 继续</div></div>
+  </div>
+
+  <div class="side-panel">
+    <div class="panel"><div class="panel-title">// next</div><canvas id="next-canvas" width="120" height="120"></canvas></div>
+    <div class="panel"><div class="controls">
+      <div><span>↑ / X</span> 顺时针旋转</div>
+      <div><span>Z / Ctrl</span> 逆时针旋转</div>
+      <div><span>←</span> 左移</div>
+      <div><span>→</span> 右移</div>
+      <div><span>↓</span> 软降</div>
+      <div><span>SPACE</span> 硬降</div>
+      <div><span>C / Shift</span> 暂存方块</div>
+      <div><span>P</span> 暂停</div>
+      <div><span>`</span> 调试面板</div>
+    </div></div>
+  </div>
+  <div id="debug-panel" style="display:none">
+    <div class="panel-title">// DEBUG</div>
+    <label>等级: <input id="debug-level" type="number" min="1" max="15" value="1"></label>
+    <button id="debug-apply" class="cyber-btn">应用</button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

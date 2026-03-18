@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(powershell -Command \"Get-ChildItem -Path 'C:/workspace/test_demo/' -Recurse -Force | Select-Object FullName, Length, LastWriteTime\")",
+      "Bash(powershell -Command \"Get-ChildItem -Path 'C:/workspace/test_demo/' -Recurse -Force | Select-Object FullName, Length\")",
+      "Bash(find C:workspacetest_demoCyberTetrisjs -type f -name *.js)",
+      "Bash(wc:*)",
+      "Bash(node --check js/constants.js)",
+      "Bash(node --check js/state.js)",
+      "Bash(node --check js/themes.js)",
+      "Bash(node --check js/board.js)",
+      "Bash(node --check js/piece.js)",
+      "Bash(node --check js/rotation.js)",
+      "Bash(node --check js/scoring.js)",
+      "Bash(node --check js/audio.js)",
+      "Bash(node --check js/particles.js)",
+      "Bash(node --check js/game.js)",
+      "Bash(node --check js/renderer.js)",
+      "Bash(node --check js/input.js)",
+      "Bash(node --check js/main.js)"
+    ]
+  }
+}
